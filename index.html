@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --card: #020617;      /* slate-950 */
+      --text: #e5e7eb;      /* gray-200 */
+      --muted: #94a3b8;     /* slate-400 */
+      --accent: #38bdf8;    /* sky-400 */
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #020617, #0f172a);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .app {
+      width: min(92vw, 420px);
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.45);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+      letter-spacing: .3px;
+    }
+
+    .search {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #020617;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .city {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .unit-toggle {
+      display: flex;
+      gap: 6px;
+    }
+
+    .unit-toggle button {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: .8rem;
+    }
+
+    .unit-toggle .active {
+      background: var(--accent);
+      color: #020617;
+      border-color: transparent;
+    }
+
+    .main {
+      display: grid;
+      place-items: center;
+      margin: 16px 0;
+      text-align: center;
+    }
+
+    .temp {
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .desc {
+      color: var(--muted);
+      text-transform: capitalize;
+      margin-top: 6px;
+    }
+
+    .icon img {
+      width: 80px;
+      height: 80px;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .detail {
+      background: #020617;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .detail span {
+      display: block;
+      font-size: .7rem;
+      color: var(--muted);
+    }
+
+    .detail strong {
+      font-size: .9rem;
+    }
+
+    .error {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(239,68,68,.15);
+      color: #fecaca;
+      display: none;
+      font-size: .9rem;
+    }
+
+    /* Optional dynamic themes */
+    body.sunny { background: linear-gradient(135deg, #fde68a, #f59e0b); }
+    body.rainy { background: linear-gradient(135deg, #1e293b, #0f172a); }
+    body.cloudy { background: linear-gradient(135deg, #334155, #020617); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Weather App</h1>
+
+    <div class="search">
+      <input id="cityInput" type="text" placeholder="Enter city name" />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <div class="top">
+      <div class="city" id="city">—</div>
+      <div class="unit-toggle">
+        <button id="cBtn" class="active">°C</button>
+        <button id="fBtn">°F</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="icon" id="icon"></div>
+      <div class="temp" id="temp">—</div>
+      <div class="desc" id="desc">—</div>
+    </div>
+
+    <div class="details">
+      <div class="detail">
+        <strong id="humidity">—</strong>
+        <span>Humidity</span>
+      </div>
+      <div class="detail">
+        <strong id="wind">—</strong>
+        <span>Wind</span>
+      </div>
+      <div class="detail">
+        <strong id="feels">—</strong>
+        <span>Feels Like</span>
+      </div>
+    </div>
+
+    <div class="error" id="error"></div>
+  </div>
+
+  <script>
+    // 🔑 Replace with your OpenWeather API key
+    const API_KEY = "137472a0e012832fc94bb5eb2ebe6232";
+
+    const cityEl = document.getElementById('city');
+    const tempEl = document.getElementById('temp');
+    const descEl = document.getElementById('desc');
+    const iconEl = document.getElementById('icon');
+    const humidityEl = document.getElementById('humidity');
+    const windEl = document.getElementById('wind');
+    const feelsEl = document.getElementById('feels');
+    const errorEl = document.getElementById('error');
+
+    const cityInput = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const cBtn = document.getElementById('cBtn');
+    const fBtn = document.getElementById('fBtn');
+
+    let unit = 'metric'; // metric = Celsius, imperial = Fahrenheit
+
+    async function fetchWeather(city) {
+      try {
+        errorEl.style.display = 'none';
+        const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=${unit}&appid=${API_KEY}`);
+        if (!res.ok) throw new Error('City not found');
+        const data = await res.json();
+        updateUI(data);
+      } catch (err) {
+        showError('Unable to fetch weather. Please check the city name or your connection.');
+      }
+    }
+
+    function updateUI(data) {
+      const { name } = data;
+      const { temp, humidity, feels_like } = data.main;
+      const { speed } = data.wind;
+      const { description, icon, main } = data.weather[0];
+
+      cityEl.textContent = name;
+      tempEl.textContent = Math.round(temp) + (unit === 'metric' ? '°C' : '°F');
+      descEl.textContent = description;
+      humidityEl.textContent = humidity + '%';
+      windEl.textContent = speed + (unit === 'metric' ? ' m/s' : ' mph');
+      feelsEl.textContent = Math.round(feels_like) + (unit === 'metric' ? '°C' : '°F');
+
+      iconEl.innerHTML = `<img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="${description}" />`;
+
+      applyTheme(main);
+    }
+
+    function applyTheme(condition) {
+      document.body.classList.remove('sunny', 'rainy', 'cloudy');
+      if (condition === 'Clear') document.body.classList.add('sunny');
+      else if (condition === 'Rain' || condition === 'Drizzle') document.body.classList.add('rainy');
+      else document.body.classList.add('cloudy');
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      if (city) fetchWeather(city);
+    });
+
+    cityInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchBtn.click();
+    });
+
+    cBtn.addEventListener('click', () => {
+      unit = 'metric';
+      cBtn.classList.add('active');
+      fBtn.classList.remove('active');
+      if (cityEl.textContent !== '—') fetchWeather(cityEl.textContent);
+    });
+
+    fBtn.addEventListener('click', () => {
+      unit = 'imperial';
+      fBtn.classList.add('active');
+      cBtn.classList.remove('active');
+      if (cityEl.textContent !== '—') fetchWeather(cityEl.textContent);
+    });
+  </script>
+</body>
+</html>
